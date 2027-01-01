@@ -1,6 +1,10 @@
 # 운영 단일 앱 배포
 
-이 변경이 deploy에 도달하기 전에는 기존 배포가 살아 있다. 시험 목적으로 브랜치를 승격하지 않는다. 프론트 CodePipeline의 소스 브랜치와 작업 일정도 먼저 확인한다.
+## 자동 배포
+
+- `deploy` 갱신 시 `PROD_SINGLE_ROLLOUT=true`이면 백엔드를 교체한다. 스위치를 끄면 이후 자동 교체가 중지된다. 진행 중인 SSM 명령과 별도의 웹 배포는 계속된다.
+- API가 연속 3회 정상 응답하고 최신 운영 웹 실행이 같은 SHA로 성공해야 태그를 만든다. 웹은 약 10분까지 기다린다. 다른 커밋의 성공 기록은 인정하지 않는다.
+- 웹이 실패하면 백엔드는 이미 교체됐을 수 있다. 같은 커밋으로 웹을 복구하고 최신 deploy와 API 버전을 확인한 뒤 아래 finalize 절차로 릴리스를 재시도한다.
 
 ## 무엇을 실행하나요?
 
@@ -10,7 +14,7 @@ main과 deploy 모두 새 구성을 포함하고 이전 deploy-prod.yml이 실�
 |---|---|---|
 | verify | ARM64 이미지 게시와 서버 검증 요청 | 요약의 명령 ID를 SSM에서 열어 Success와 Preflight OK 확인 |
 | rollout | 새 이미지로 실행 중인 단일 앱 교체 | SSM 성공과 공개 health, version 확인 |
-| finalize | 최초 기동과 태그 재시도용. AWS 요청 없이 이미 배포된 버전 검사 | 승인한 SHA와 공개 버전 일치 |
+| finalize | 최초 기동과 태그 재시도용. 앱 교체 없이 API와 웹 배포 결과 확인 | 승인한 SHA와 공개 버전 일치 |
 
 Actions secrets는 PROD_ECR_PUBLISH_ROLE_ARN, PROD_SSM_VERIFY_ROLE_ARN, PROD_SSM_VERIFY_INSTANCE_ID를 쓴다. 다른 SSM 명령의 출력을 읽는 권한은 없으므로 요청 접수와 실제 서버 결과를 구분한다.
 

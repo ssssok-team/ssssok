@@ -9,7 +9,7 @@ flowchart LR
     DD -. 선택 .-> DE[SSM 이미지 검증]
     D -->|릴리즈 PR| M[main]
     M -->|운영 배포 PR| P[deploy]
-    P -. 수동 실행 .-> PD[Backend Prod ECR Single App]
+    P -. 배포 스위치 활성화 .-> PD[Backend Prod ECR Single App]
     PD --> PE[ECR 및 SSM 단일 앱 교체]
     PE --> R2[(PostgreSQL)]
 ```
@@ -500,7 +500,7 @@ curl -s http://localhost/version
 
 ### 태그와 릴리스 생성
 
-prod-single.yml에서 공개 상태와 배포 커밋을 확인한 뒤에만 태그를 생성한다. verify는 태그를 생성하지 않는다.
+prod-single.yml에서 API 상태와 버전, 운영 웹 파이프라인의 최신 성공 실행이 모두 deploy 커밋과 일치하는지 확인한 뒤에만 태그를 생성한다. verify는 태그를 생성하지 않는다.
 
 **git 태그와 GitHub Release**
 
