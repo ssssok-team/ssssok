@@ -8,3 +8,8 @@ allowBuilds:
   esbuild: true
   msw: true
   unrs-resolver: true
+
+overrides:
+  "cross-spawn@7.0.6": "7.1.0"
+  "shell-quote@1.10.0": "1.11.0"
+  "proxy-addr@2.0.7": "2.0.8"

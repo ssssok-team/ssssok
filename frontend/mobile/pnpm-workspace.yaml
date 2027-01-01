@@ -4,3 +4,7 @@ allowBuilds:
   "@firebase/util": false
   protobufjs: false
   unrs-resolver: true
+
+overrides:
+  "cross-spawn@7.0.6": "7.1.0"
+  "websocket-driver@0.7.5": "0.8.0"
