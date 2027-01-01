@@ -27,7 +27,7 @@ public class OpenApiConfig {
                 .version("v0.0.1")
                 .contact(new Contact()
                     .name("sssOK Backend")
-                    .url("https://github.com/woowacourse-teams/2026-sssOK")))
+                    .url("https://github.com/ssssok-team/ssssok")))
             .components(new Components()
                 .addSecuritySchemes(BEARER_AUTH, new SecurityScheme()
                     .name(BEARER_AUTH)

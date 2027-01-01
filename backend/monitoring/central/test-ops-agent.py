@@ -307,7 +307,7 @@ class PublishTest(unittest.TestCase):
         long.result = {**long.result, 'summary': '정리 배치는 정상으로 보입니다. ' * 200}
         content = agent_report.discord_payload(verdict(), 'issue_created', 951, long)['content']
         self.assertLessEqual(len(content), agent_report.DISCORD_LIMIT)
-        self.assertTrue(content.endswith('새 이슈: https://github.com/woowacourse-teams/2026-sssOK/issues/951'))
+        self.assertTrue(content.endswith('새 이슈: https://github.com/ssssok-team/ssssok/issues/951'))
         self.assertIn('보입니다. …', content)
         self.assertEqual(agent_report.shorten('짧은 문장', 100), '짧은 문장')
 

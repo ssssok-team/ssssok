@@ -17,7 +17,7 @@ from .prometheus import QueryError
 
 LOKI_URL = 'http://127.0.0.1:3100'
 GITHUB_API = 'https://api.github.com'
-REPOSITORY = 'woowacourse-teams/2026-sssOK'
+REPOSITORY = 'ssssok-team/ssssok'
 # 도구 결과 하나가 대화를 채우지 않도록 자른다(문자 수).
 MAX_RESULT_CHARS = 12_000
 MAX_SERIES = 10
