@@ -66,16 +66,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           DEPLOY_COMMIT: ${{ steps.commit.outputs.sha }}
+          MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
           CI_RUN=$(gh run list --workflow monitoring-central-ci.yml \
             --commit "$DEPLOY_COMMIT" --branch develop --event push --status success \
             --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [ -z "$CI_RUN" ]; then
-            echo '::error::이 커밋의 develop push 중앙 CI 성공 기록이 없습니다. 해당 CI를 완료하거나 재실행하세요.'
+          # 미러링 전 성공 기록은 새 저장소에서 조회할 수 없다.
+          if [[ -z "$CI_RUN" && "$MODE" == verify && "$DEPLOY_COMMIT" == "$GITHUB_SHA" ]]; then
+            CI_RUN=$(gh run list --workflow monitoring-central-ci.yml --commit "$DEPLOY_COMMIT" --branch develop --event workflow_dispatch --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          fi
+          if [[ -z "$CI_RUN" ]]; then
+            echo "::error::지정한 커밋에 필요한 중앙 CI 성공 기록이 없습니다. 배포에는 develop push 성공이 필요합니다."
             exit 1
           fi
-          echo "중앙 CI 성공 확인: $CI_RUN (commit=$DEPLOY_COMMIT)"
+          echo "중앙 CI 성공 확인 (commit=$DEPLOY_COMMIT, run=$CI_RUN)"
       - name: 비교 로직 테스트
         run: python3 .github/scripts/test_central_compare.py
       - name: 마이그레이션 배포 후보 생성
