@@ -3,7 +3,11 @@ require 'open3'
 require 'tempfile'
 
 flow = YAML.load_file(File.join(__dir__, '../workflows/prod-single.yml'))
-raise unless (flow['on'] || flow[true]).keys == ['workflow_dispatch']
+events = flow['on'] || flow[true]
+raise unless events.keys.sort == %w[push workflow_dispatch]
+raise unless events.dig('push', 'branches') == ['deploy']
+raise unless flow['jobs']['publish']['if'].include?("github.event_name == 'push' && !github.event.deleted && vars.PROD_SINGLE_ROLLOUT == 'true'")
+raise unless flow['jobs']['request-verification']['steps'].last.dig('env', 'MODE').include?("github.event_name == 'push' && 'rollout'")
 raise unless flow['jobs']['publish']['if'].include?('refs/heads/deploy')
 flow['jobs'].each_value do |job|
   job['steps'].each { |s| raise if s['run'] && !system('bash', '-n', '-c', s['run']) }
@@ -33,7 +37,9 @@ raise unless jobs['confirm']['needs'] == 'request-verification'
 raise unless jobs['confirm']['if'].include?("inputs.mode == 'rollout'")
 raise unless jobs['confirm']['if'].include?("vars.PROD_CONFIRMED_SHA == github.sha")
 raise if jobs['confirm']['if'].include?("inputs.mode == 'verify'")
-raise unless jobs['tag']['needs'] == 'confirm' && jobs['tag']['if'].include?("needs.confirm.result == 'success'")
+raise unless jobs['web']['needs'] == 'confirm'
+raise unless jobs['web']['steps'].last['run'] == 'bash .github/scripts/confirm-web.sh'
+raise unless jobs['tag']['needs'] == %w[confirm web] && jobs['tag']['if'].include?("needs.web.result == 'success'") && jobs['tag']['if'].include?("needs.confirm.result == 'success'")
 raise unless jobs.select { |_, job| job.dig('permissions', 'contents') == 'write' }.keys == ['tag']
 
 check = File.read(File.join(__dir__, 'confirm-prod.sh')).sub('{1..65}', '{1..5}')
@@ -62,3 +68,28 @@ SH
   raise scenario unless status.success? == (scenario == 'healthy')
 end
 puts 'Release dependencies and four live response cases passed'
+
+web = File.read(File.join(__dir__, 'confirm-web.sh')).sub('{1..60}', '{1..3}')
+mock = <<~'SH'
+  sleep() { :; }
+  aws() {
+    [[ "$*" == "codepipeline list-pipeline-executions --pipeline-name sssok-prod-frontend-pipeline --max-items 1 --output json" ]] || return 1
+    sha="$GITHUB_SHA"
+    status=Succeeded
+    case "$CASE" in
+      stale) sha=old ;;
+      failed) status=Failed ;;
+      waiting) status=InProgress ;;
+      delayed) [[ "$attempt" != 1 ]] || status=InProgress ;;
+      empty) echo '{"pipelineExecutionSummaries":[]}'; return ;;
+      error) return 1 ;;
+    esac
+    printf '{"pipelineExecutionSummaries":[{"status":"%s","sourceRevisions":[{"actionName":"Source","revisionId":"%s"}]}]}' "$status" "$sha"
+  }
+SH
+%w[success delayed stale failed waiting empty error].each do |scenario|
+  env = {'GITHUB_SHA'=>'c'*40, 'CASE'=>scenario}
+  _, _, status = Open3.capture3(env, 'bash', '-c', mock + web)
+  raise scenario unless status.success? == %w[success delayed].include?(scenario)
+end
+puts 'Seven web deployment cases passed'
