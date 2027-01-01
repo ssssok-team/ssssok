@@ -25,7 +25,7 @@ FROM image-runtime
 ARG RELEASE_VERSION=unknown
 ARG BACKEND_VERSION=unknown
 ARG GIT_SHA=unknown
-ARG SOURCE_URL=https://github.com/woowacourse-teams/2026-sssOK
+ARG SOURCE_URL=https://github.com/ssssok-team/ssssok
 
 # 이미지만 보고도 어떤 빌드인지 알 수 있게 표준 라벨로 남긴다 (docker image inspect).
 LABEL org.opencontainers.image.version="${BACKEND_VERSION}" \

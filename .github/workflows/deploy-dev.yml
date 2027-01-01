@@ -28,7 +28,7 @@ permissions: {}
 
 jobs:
   publish:
-    if: github.repository == 'woowacourse-teams/2026-sssOK' && github.ref == 'refs/heads/develop'
+    if: github.repository == 'ssssok-team/ssssok' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     outputs:
