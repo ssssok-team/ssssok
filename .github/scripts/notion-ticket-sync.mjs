@@ -1,11 +1,9 @@
 // GitHub Issue 하나를 Notion Ticket DB 페이지 하나로 동기화한다.
 //
-// 멱등성은 Ticket DB의 "Issue Number" 프로퍼티로 잡는다 — 같은 이슈 번호를 가진 페이지가
-// 이미 있으면 업데이트하고, 없을 때만 만든다. 라벨을 연달아 바꿔서 워크플로가 여러 번
-// 돌아도 페이지가 중복 생성되지 않는 이유가 이것이다.
-//
+// 저장소마다 번호가 다시 시작되므로 GitHub 이슈 URL로 티켓을 구분한다.
 // 의존성 없이 Node 20의 global fetch만 쓴다. npm install 단계를 없애 워크플로를 짧게 유지한다.
 
+import { findTicketPage } from "./notion-ticket-key.mjs";
 import { readFileSync } from "node:fs";
 
 const NOTION_API = "https://api.notion.com/v1";
@@ -59,7 +57,7 @@ async function notion(path, { method = "GET", body } = {}) {
 }
 
 function readIssue() {
-  const event = JSON.parse(readFileSync(requireEnv("GITHUB_EVENT_PATH"), "utf8"));
+  const event = JSON.parse(readFileSync(process.env.EVENT_PATH_OVERRIDE || requireEnv("GITHUB_EVENT_PATH"), "utf8"));
   return event.issue;
 }
 
@@ -97,17 +95,6 @@ async function findPlayerPageIds(logins, playerDbId) {
     }
   }
   return ids;
-}
-
-async function findTicketPage(issueNumber, ticketDbId) {
-  const result = await notion(`/databases/${ticketDbId}/query`, {
-    method: "POST",
-    body: {
-      filter: { property: "Issue Number", number: { equals: issueNumber } },
-      page_size: 1,
-    },
-  });
-  return result.results[0] ?? null;
 }
 
 function buildProperties(issue, playerIds) {
@@ -154,10 +141,10 @@ async function main() {
   }
 
   const status = resolveStatus(issue);
+  const existing = await findTicketPage(issue, requireEnv("GITHUB_REPOSITORY"), ticketDbId, notion);
   const logins = (issue.assignees ?? []).map((assignee) => assignee.login);
   const playerIds = await findPlayerPageIds(logins, playerDbId);
   const properties = buildProperties(issue, playerIds);
-  const existing = await findTicketPage(issue.number, ticketDbId);
 
   // Clear 인 채로 머무는 티켓의 Player 와 완료일은 건드리지 않는다. 완료 기록은 "그때 누가
   // 끝냈는지"가 핵심이라, 나중에 이슈 담당자를 바꿨다고 과거 기록까지 따라 바뀌면 안 된다.
