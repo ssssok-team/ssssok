@@ -61,5 +61,4 @@ jobs:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_TICKET_DB_ID: ${{ secrets.NOTION_TICKET_DB_ID }}
           NOTION_PLAYER_DB_ID: ${{ secrets.NOTION_PLAYER_DB_ID }}
-          GITHUB_EVENT_PATH: ${{ env.EVENT_PATH_OVERRIDE || github.event_path }}
         run: node .github/scripts/notion-ticket-sync.mjs
